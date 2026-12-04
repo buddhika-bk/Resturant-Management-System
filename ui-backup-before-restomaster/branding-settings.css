@@ -1,0 +1,71 @@
+.branding-settings { scroll-margin-top: 80px; }
+.branding-settings .admin-card-header { border-bottom: 1px solid var(--admin-line); }
+.branding-layout { display: grid; grid-template-columns: minmax(205px,.7fr) minmax(0,1.6fr); }
+.branding-logo-panel, .branding-theme-panel, .branding-locked { min-width: 0; padding: 20px; }
+.branding-logo-panel { display: grid; align-content: start; gap: 11px; }
+.branding-logo-panel h3, .branding-theme-panel h3, .branding-locked h3 { font-size: .945rem; }
+.branding-logo-preview {
+  align-items: center;
+  background-color: #f5f6f8;
+  background-image: radial-gradient(#dfe2e8 1px, transparent 1px);
+  background-size: 14px 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  display: grid;
+  min-height: 128px;
+  padding: 16px;
+  place-items: center;
+}
+.branding-logo-preview img { display: block; width: auto; max-width: 100%; max-height: 95px; object-fit: contain; }
+.branding-logo-empty { display: grid; justify-items: center; gap: 8px; color: var(--admin-muted); font-size: .8rem; }
+.branding-upload { justify-self: start; cursor: pointer; position: relative; }
+.branding-upload:focus-within { outline: 2px solid var(--admin-action); outline-offset: 2px; }
+.branding-upload:has(input:disabled) { opacity: .6; cursor: wait; }
+.branding-help { font-size: .75rem; }
+.branding-file { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.branding-file p { overflow-wrap: anywhere; font-size: .78rem; }
+.branding-theme-panel, .branding-locked { border-left: 1px solid var(--admin-line); }
+.branding-theme-form { display: grid; gap: 13px; margin-top: 12px; }
+.branding-mode { border: 0; display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; }
+.branding-mode legend { font-size: .79rem; font-weight: 700; margin-bottom: 7px; padding: 0; }
+.branding-mode label { position: relative; cursor: pointer; }
+.branding-mode input { opacity: 0; position: absolute; inset: 0; margin: 0; cursor: pointer; }
+.branding-mode span {
+  display: inline-flex;
+  min-height: 37px;
+  align-items: center;
+  justify-content: center;
+  min-width: 83px;
+  border-radius: 8px;
+  color: var(--admin-muted);
+  border: 1px solid var(--admin-line);
+  font-size: .8rem;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+.branding-mode input:checked + span { background: var(--admin-mint); border-color: var(--admin-action); color: var(--admin-action); }
+.branding-mode input:focus-visible + span { outline: 2px solid var(--admin-action); outline-offset: 2px; }
+.branding-preview { border: 1px solid var(--admin-line); border-radius: 11px; display: flex; align-items: flex-end; min-height: 86px; padding: 11px; }
+.branding-preview span { background: white; color: #171e30; border-radius: 7px; font-size: .78rem; font-weight: 700; overflow-wrap: anywhere; padding: 6px 10px; }
+.branding-colors { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(208px,100%),1fr)); }
+.branding-color-fields { border: 1px solid var(--admin-line); border-radius: 10px; min-width: 0; margin: 0; padding: 11px; }
+.branding-color-fields legend { color: var(--admin-ink); font-size: .82rem; font-weight: 700; padding: 0 4px; }
+.branding-color-top, .branding-rgb { display: grid; gap: 7px; }
+.branding-color-top { grid-template-columns: 55px minmax(0,1fr); margin-bottom: 9px; }
+.branding-rgb { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.branding-color-fields input { width: 100%; }
+.branding-color-fields .branding-picker input { cursor: pointer; padding: 4px; }
+.branding-color-fields input[aria-invalid=true] { border-color: #b95143; }
+.branding-field-error { color: #8d362d; font-size: .75rem; margin-top: 8px; }
+.branding-locked { display: flex; align-items: flex-start; gap: 11px; background: var(--admin-soft); }
+.branding-locked > span { background: var(--admin-mint); border-radius: 9px; color: var(--admin-action); padding: 8px; }
+.branding-locked p { margin-top: 4px; }
+.admin-receipt-logo { display: block; max-width: min(220px,100%); max-height: 65px; width: auto; object-fit: contain; justify-self: start; }
+
+@media (max-width: 760px) {
+  .branding-layout { grid-template-columns: minmax(0,1fr); }
+  .branding-theme-panel, .branding-locked { border-left: 0; border-top: 1px solid var(--admin-line); }
+}
+@media (max-width: 560px) {
+  .branding-logo-panel, .branding-theme-panel, .branding-locked { padding: 14px; }
+}

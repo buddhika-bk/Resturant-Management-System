@@ -1,0 +1,9 @@
+node_modules/
+dist/
+vendor/
+.env
+*.sqlite
+*.sqlite-*
+*.log
+.expo/
+/MintPOS_MySQL.sql

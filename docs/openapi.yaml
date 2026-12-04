@@ -1,0 +1,1950 @@
+openapi: "3.0.3"
+info:
+  title: "MintPOS REST API"
+  version: "1.0.0"
+  description: "Send Accept: application/json. Successful responses wrap their payload in data. The server derives tenant and store access from the authenticated session. Monetary amounts use integer minor units. Quantities support up to three decimal places."
+servers:
+  - url: "/api/v1"
+security:
+  - bearer: []
+paths:
+  "/health":
+    get:
+      summary: "Check API health"
+      security: []
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    properties:
+                      status:
+                        type: "string"
+                        enum: ["ok"]
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/register":
+    post:
+      summary: "Register a business and start a 14-day trial"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["name", "ownerName", "email", "password", "password_confirmation"]
+              properties:
+                name: { type: "string", maxLength: 160 }
+                ownerName: { type: "string", maxLength: 120 }
+                email: { type: "string", format: "email", maxLength: 254 }
+                password: { type: "string", format: "password", minLength: 10, maxLength: 72, writeOnly: true }
+                password_confirmation: { type: "string", format: "password", writeOnly: true }
+                phone: { type: "string", maxLength: 40, nullable: true }
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                timezone: { type: "string", example: "Asia/Colombo" }
+      responses:
+        "201":
+          description: "Trial workspace created. The owner can sign in with the registered credentials."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["businessId", "email", "trialEndsAt"]
+                    properties:
+                      businessId:
+                        $ref: "#/components/schemas/Id"
+                      email: { type: "string", format: "email" }
+                      trialEndsAt:
+                        $ref: "#/components/schemas/Timestamp"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  "/tenant/login":
+    post:
+      summary: "Sign in to the tenant application"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["token","user"]
+                    properties:
+                      token:
+                        type: "string"
+                      user:
+                        type: "object"
+                        properties:
+                          id:
+                            $ref: "#/components/schemas/Id"
+                          name:
+                            type: "string"
+                          email:
+                            type: "string"
+                            format: "email"
+                          role:
+                            type: "string"
+                          permissions:
+                            type: "array"
+                            items:
+                              type: "string"
+                      business:
+                        type: "object"
+                      stores:
+                        type: "array"
+                        items:
+                          type: "object"
+                      device:
+                        type: "object"
+                      demoTemplate:
+                        type: "string"
+                        description: "Present for a local demo session."
+        "401":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/demo/templates":
+    get:
+      summary: "List business types in the local retail demo"
+      security: []
+      responses:
+        "200":
+          description: "Available demo workspaces."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["id", "name", "businessName", "description"]
+                      properties:
+                        id:
+                          type: "string"
+                          example: "family-restaurant"
+                        name:
+                          type: "string"
+                          example: "Supermarket"
+                        businessName:
+                          type: "string"
+                        description:
+                          type: "string"
+        "404":
+          $ref: "#/components/responses/Error"
+  "/tenant/demo/login":
+    post:
+      summary: "Open a sample workspace in the local retail demo"
+      description: "Returns a tenant session for the selected sample business. The first visit creates its sample data."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["template"]
+              properties:
+                template:
+                  type: "string"
+                  enum: ["family-restaurant", "bar-restaurant", "juice-bar", "cafe", "mint-market"]
+      responses:
+        "200":
+          description: "Tenant token and session with the chosen demoTemplate identifier."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["token", "user", "business", "stores", "demoTemplate"]
+                    properties:
+                      token:
+                        type: "string"
+                      user:
+                        type: "object"
+                      business:
+                        type: "object"
+                      stores:
+                        type: "array"
+                        items:
+                          type: "object"
+                      demoTemplate:
+                        type: "string"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  "/tenant/me":
+    get:
+      summary: "Get the authenticated session"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["user"]
+                    properties:
+                      user:
+                        type: "object"
+                        properties:
+                          id:
+                            $ref: "#/components/schemas/Id"
+                          name:
+                            type: "string"
+                          email:
+                            type: "string"
+                            format: "email"
+                          role:
+                            type: "string"
+                          permissions:
+                            type: "array"
+                            items:
+                              type: "string"
+                      business:
+                        type: "object"
+                      stores:
+                        type: "array"
+                        items:
+                          type: "object"
+                      device:
+                        type: "object"
+                      demoTemplate:
+                        type: "string"
+                        description: "Present for a local demo session."
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/logout":
+    post:
+      summary: "Revoke the current access token"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["signedOut"]
+                    properties:
+                      signedOut:
+                        type: "boolean"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/login":
+    post:
+      summary: "Sign in to the platform application"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["token","user"]
+                    properties:
+                      token:
+                        type: "string"
+                      user:
+                        type: "object"
+                        properties:
+                          id:
+                            $ref: "#/components/schemas/Id"
+                          name:
+                            type: "string"
+                          email:
+                            type: "string"
+                            format: "email"
+                          role:
+                            type: "string"
+                          permissions:
+                            type: "array"
+                            items:
+                              type: "string"
+        "401":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/me":
+    get:
+      summary: "Get the authenticated session"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["user"]
+                    properties:
+                      user:
+                        type: "object"
+                        properties:
+                          id:
+                            $ref: "#/components/schemas/Id"
+                          name:
+                            type: "string"
+                          email:
+                            type: "string"
+                            format: "email"
+                          role:
+                            type: "string"
+                          permissions:
+                            type: "array"
+                            items:
+                              type: "string"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/logout":
+    post:
+      summary: "Revoke the current access token"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "object"
+                    required: ["signedOut"]
+                    properties:
+                      signedOut:
+                        type: "boolean"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/products":
+    get:
+      summary: "List catalogue items and selected-store stock"
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Create a product or service"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["name","sku","type","price"]
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 160
+                sku:
+                  type: "string"
+                  maxLength: 64
+                barcode:
+                  type: "string"
+                  maxLength: 80
+                  nullable: true
+                category:
+                  type: "string"
+                  maxLength: 100
+                type:
+                  type: "string"
+                  enum: ["product","service"]
+                price:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 1000000000
+                cost:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 1000000000
+                taxBps:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 10000
+                lowStock:
+                  type: "number"
+                  multipleOf: 0.001
+                  minimum: 0
+                active:
+                  type: "boolean"
+                storeId:
+                  type: "integer"
+                  minimum: 1
+                  nullable: true
+                stock:
+                  type: "number"
+                  multipleOf: 0.001
+                  minimum: 0
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/products/{id}":
+    patch:
+      summary: "Update a catalogue item"
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 160
+                sku:
+                  type: "string"
+                  maxLength: 64
+                barcode:
+                  type: "string"
+                  maxLength: 80
+                  nullable: true
+                category:
+                  type: "string"
+                  maxLength: 100
+                type:
+                  type: "string"
+                  enum: ["product","service"]
+                price:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 1000000000
+                cost:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 1000000000
+                taxBps:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 10000
+                lowStock:
+                  type: "number"
+                  multipleOf: 0.001
+                  minimum: 0
+                active:
+                  type: "boolean"
+                storeId:
+                  type: "integer"
+                  minimum: 1
+                  nullable: true
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/inventory":
+    get:
+      summary: "List the latest stock movements"
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Record a stock movement or count"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["storeId","productId","quantity","reason"]
+              properties:
+                storeId:
+                  $ref: "#/components/schemas/Id"
+                productId:
+                  $ref: "#/components/schemas/Id"
+                quantity:
+                  type: "number"
+                  multipleOf: 0.001
+                  description: "Nonzero signed stock movement."
+                expectedStock:
+                  type: "number"
+                  multipleOf: 0.001
+                  minimum: 0
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/inventory/transfers":
+    post:
+      summary: "Transfer stock between authorised stores"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["fromStoreId","toStoreId","productId","quantity","reason"]
+              properties:
+                fromStoreId:
+                  $ref: "#/components/schemas/Id"
+                toStoreId:
+                  $ref: "#/components/schemas/Id"
+                productId:
+                  $ref: "#/components/schemas/Id"
+                quantity:
+                  type: "number"
+                  multipleOf: 0.001
+                  minimum: 0.001
+                reason:
+                  type: "string"
+                  maxLength: 200
+      responses:
+        "201":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/sales":
+    get:
+      summary: "List tenant sales in newest-first order"
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+        - name: "from"
+          in: "query"
+          schema:
+            $ref: "#/components/schemas/Timestamp"
+          description: "Inclusive sale time."
+        - name: "to"
+          in: "query"
+          schema:
+            $ref: "#/components/schemas/Timestamp"
+          description: "Exclusive sale time."
+        - name: "customerId"
+          in: "query"
+          schema:
+            $ref: "#/components/schemas/Id"
+          description: "Filter receipts by customer."
+        - name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 1000
+            default: 500
+          description: "Maximum rows."
+        - name: "before"
+          in: "query"
+          schema:
+            $ref: "#/components/schemas/Timestamp"
+          description: "Timestamp at end of previous page. Send with beforeId."
+        - name: "beforeId"
+          in: "query"
+          schema:
+            $ref: "#/components/schemas/Id"
+          description: "Sale ID at end of previous page. Send with before."
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/Sale"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Calculate and commit an online sale"
+      description: "Requires an authorised cash session. The server calculates tax, discounts, and change. Retry with the same sale UUID and immutable payload under the same session context."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Checkout"
+      responses:
+        "201":
+          description: "Created."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Sale"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/sales/{id}/refunds":
+    post:
+      summary: "Record a full or partial refund"
+      description: "The server validates refundable quantities and updates stock. Cash refunds require an authorised cash session."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Refund"
+      responses:
+        "201":
+          description: "Created."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Sale"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/cash":
+    get:
+      summary: "List cash sessions visible to the current user or device"
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Open a cash session"
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["storeId","opening"]
+              properties:
+                storeId:
+                  $ref: "#/components/schemas/Id"
+                opening:
+                  $ref: "#/components/schemas/MinorAmount"
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/cash/{id}/movements":
+    post:
+      summary: "Record cash in or cash out"
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["amount","reason"]
+              properties:
+                amount:
+                  type: "integer"
+                  format: "int64"
+                  description: "Signed cash movement in minor units."
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/cash/{id}/close":
+    post:
+      summary: "Count cash, reconcile variance, and close the session"
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["counted"]
+              properties:
+                counted:
+                  $ref: "#/components/schemas/MinorAmount"
+                reason:
+                  type: "string"
+                  maxLength: 250
+                  nullable: true
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/settings":
+    get:
+      summary: "Get business configuration"
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      summary: "Update business configuration"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 160
+                email:
+                  type: "string"
+                  format: "email"
+                phone:
+                  type: "string"
+                  maxLength: 40
+                  nullable: true
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                timezone:
+                  type: "string"
+                taxBps:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 10000
+                receiptFooter:
+                  type: "string"
+                  maxLength: 500
+                  nullable: true
+                paymentMethods:
+                  type: "array"
+                  items:
+                    type: "string"
+                    enum: ["cash","card","bank"]
+                  minItems: 1
+                  maxItems: 3
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/branding":
+    get:
+      summary: "Get the shop logo and applied theme"
+      responses:
+        "200":
+          $ref: "#/components/responses/Branding"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      summary: "Update the shop logo or paid theme"
+      description: "Requires business settings permission. Trial shops can save or remove their logo. Paid plans can also save or reset colors."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                logo:
+                  type: "string"
+                  nullable: true
+                  description: "Base64 data URL for PNG, JPEG, or WebP, up to 512 KiB and 2048 by 2048 pixels. Null removes the logo."
+                theme:
+                  $ref: "#/components/schemas/ShopTheme"
+      responses:
+        "200":
+          $ref: "#/components/responses/Branding"
+        "403":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  "/tenant/subscription":
+    get:
+      summary: "Review the plan, usage, invoices, and bank transfer instructions"
+      description: "Returns bankTransfer with the current receiving account or null, plus transferReport and paymentMethod on invoices. Subscription recovery remains available after a managed trial expires."
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/subscription/invoices/{id}/bank-transfer":
+    post:
+      summary: "Report a bank transfer for an unpaid subscription invoice"
+      description: "Requires tenant settings permission. The invoice must belong to this business and remain open or overdue. The owner can correct this report while the invoice is unpaid. A reported transfer awaits platform verification."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["reference", "transferredAt"]
+              properties:
+                reference: { type: "string", maxLength: 120 }
+                transferredAt: { type: "string", format: "date", description: "Transfer date in the business timezone." }
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/audit":
+    get:
+      summary: "List tenant audit events"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/{resource}":
+    get:
+      summary: "List stores, users, customers, or devices"
+      parameters:
+        - $ref: "#/components/parameters/Resource"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Create a store, user, customer, or device"
+      description: "Users also require email, role, and password. Devices also require storeId and can use a generated UUID."
+      parameters:
+        - $ref: "#/components/parameters/Resource"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["name"]
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 120
+                email:
+                  type: "string"
+                  format: "email"
+                phone:
+                  type: "string"
+                  maxLength: 40
+                  nullable: true
+                notes:
+                  type: "string"
+                  maxLength: 500
+                  nullable: true
+                address:
+                  type: "string"
+                  maxLength: 250
+                  nullable: true
+                active:
+                  type: "boolean"
+                role:
+                  type: "string"
+                  enum: ["owner","admin","manager","cashier","inventory","viewer","accountant"]
+                password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+                  maxLength: 72
+                  writeOnly: true
+                storeId:
+                  type: "integer"
+                  minimum: 1
+                  nullable: true
+                uuid:
+                  type: "string"
+                  maxLength: 100
+                status:
+                  type: "string"
+                  enum: ["active","revoked"]
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/{resource}/{id}":
+    patch:
+      summary: "Update a store, user, customer, or device"
+      description: "Device store and UUID are fixed. Revocation requires a reason."
+      parameters:
+        - $ref: "#/components/parameters/Resource"
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 120
+                email:
+                  type: "string"
+                  format: "email"
+                phone:
+                  type: "string"
+                  maxLength: 40
+                  nullable: true
+                notes:
+                  type: "string"
+                  maxLength: 500
+                  nullable: true
+                address:
+                  type: "string"
+                  maxLength: 250
+                  nullable: true
+                active:
+                  type: "boolean"
+                role:
+                  type: "string"
+                  enum: ["owner","admin","manager","cashier","inventory","viewer","accountant"]
+                password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+                  maxLength: 72
+                  writeOnly: true
+                storeId:
+                  type: "integer"
+                  minimum: 1
+                  nullable: true
+                uuid:
+                  type: "string"
+                  maxLength: 100
+                status:
+                  type: "string"
+                  enum: ["active","revoked"]
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/devices/lease":
+    post:
+      summary: "Issue a signed offline lease"
+      description: "Authenticate on the registered device. Lease duration is constrained by the active subscription, device state, and store access."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/LeaseRequest"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Lease"
+        "403":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tenant/sync/batches":
+    get:
+      summary: "List the latest sync batches and individual record results"
+      parameters:
+        - $ref: "#/components/parameters/StoreId"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/SyncBatchSummary"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Synchronise durable device sales"
+      description: "Retry with the original batch UUID and immutable payload. Results carry accepted sales or conflict and rejection messages. The signed lease must cover each sale's device timestamp."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/SyncBatch"
+      responses:
+        "200":
+          description: "Successful response."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required: ["data"]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SyncAcknowledgement"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "413":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/profile":
+    patch:
+      summary: "Update the signed-in platform user's profile"
+      description: "Requires the current password for an email or password change. Credential changes revoke other sessions for the same account."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name: { type: "string", maxLength: 120 }
+                email: { type: "string", format: "email", maxLength: 254 }
+                currentPassword: { type: "string", format: "password", writeOnly: true }
+                password: { type: "string", format: "password", minLength: 10, maxLength: 72, writeOnly: true }
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/staff":
+    get:
+      summary: "List Platform Manager and Finance accounts"
+      description: "Requires a Super Admin."
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Create a Platform Manager or Finance account"
+      description: "Requires a Super Admin."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/PlatformStaffUpdate"
+                - type: "object"
+                  required: ["name", "email", "role", "password"]
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/staff/{id}":
+    patch:
+      summary: "Update a Platform Manager or Finance account"
+      description: "Requires a Super Admin. Changes to role or credentials, and disabling sign-in, revoke existing sessions."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/PlatformStaffUpdate"
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/businesses":
+    get:
+      summary: "List customer businesses and subscription status"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Onboard a business, default store, and owner"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["name","ownerName","email","planId","currency","password"]
+              properties:
+                name:
+                  type: "string"
+                ownerName:
+                  type: "string"
+                email:
+                  type: "string"
+                  format: "email"
+                phone:
+                  type: "string"
+                  nullable: true
+                planId:
+                  $ref: "#/components/schemas/Id"
+                status:
+                  type: "string"
+                  enum: ["pending","active","suspended","blocked","closed"]
+                subscriptionStatus:
+                  type: "string"
+                  enum: ["trial","active","past_due","expired","suspended","cancelled"]
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                timezone:
+                  type: "string"
+                password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+                  maxLength: 72
+                  writeOnly: true
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/businesses/{id}":
+    patch:
+      summary: "Change business status, subscription, plan, or renewal"
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["reason"]
+              properties:
+                status:
+                  type: "string"
+                  enum: ["pending","active","suspended","blocked","closed"]
+                planId:
+                  $ref: "#/components/schemas/Id"
+                subscriptionStatus:
+                  type: "string"
+                  enum: ["trial","active","past_due","expired","suspended","cancelled"]
+                renewsAt:
+                  type: "string"
+                  format: "date-time"
+                  nullable: true
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/businesses/{id}/subscription-plan":
+    patch:
+      summary: "Manually change the plan assigned to a business"
+      description: "Requires a Super Admin. The replacement plan must be active. The business keeps its existing status, trial deadline, renewal date, and billing history."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["planId"]
+              properties:
+                planId:
+                  $ref: "#/components/schemas/Id"
+                reason: { type: "string", maxLength: 250, nullable: true }
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/businesses/{id}/activate-paid":
+    post:
+      summary: "Activate a paid subscription for a trial business"
+      description: "Requires Super Admin or Finance access. The same business must have a paid invoice covering the chosen plan. A calendar date includes that entire day in the business timezone."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["invoiceId", "planId", "paidThrough"]
+              properties:
+                invoiceId:
+                  $ref: "#/components/schemas/Id"
+                planId:
+                  $ref: "#/components/schemas/Id"
+                paidThrough: { type: "string", example: "2026-12-31" }
+                reason: { type: "string", maxLength: 250, nullable: true }
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/plans":
+    get:
+      summary: "List subscription plans"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Create a subscription plan"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["name","price","currency","offlineDays","maxStores","maxUsers","maxDevices","maxProducts"]
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 100
+                price:
+                  $ref: "#/components/schemas/MinorAmount"
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                offlineDays:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 30
+                maxStores:
+                  type: "integer"
+                  minimum: 1
+                maxUsers:
+                  type: "integer"
+                  minimum: 1
+                maxDevices:
+                  type: "integer"
+                  minimum: 0
+                maxProducts:
+                  type: "integer"
+                  minimum: 0
+                active:
+                  type: "boolean"
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/plans/{id}":
+    patch:
+      summary: "Change plan price, limits, or availability"
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                  maxLength: 100
+                price:
+                  $ref: "#/components/schemas/MinorAmount"
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                offlineDays:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 30
+                maxStores:
+                  type: "integer"
+                  minimum: 1
+                maxUsers:
+                  type: "integer"
+                  minimum: 1
+                maxDevices:
+                  type: "integer"
+                  minimum: 0
+                maxProducts:
+                  type: "integer"
+                  minimum: 0
+                active:
+                  type: "boolean"
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/bank-transfer":
+    get:
+      summary: "Read the subscription bank account"
+      description: "Requires a Super Admin. Returns null under data until the account is configured."
+      responses:
+        "200":
+          $ref: "#/components/responses/BankTransferAccount"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      summary: "Configure the account that receives subscription bank transfers"
+      description: "Requires a Super Admin. Details are visible to authorized business owners and admins through their subscription page."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/BankTransferAccount"
+      responses:
+        "200":
+          $ref: "#/components/responses/BankTransferAccount"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/invoices":
+    get:
+      summary: "List subscription invoices"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      summary: "Create a subscription invoice"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["businessId","amount","currency","dueAt"]
+              properties:
+                businessId:
+                  $ref: "#/components/schemas/Id"
+                number:
+                  type: "string"
+                  nullable: true
+                amount:
+                  $ref: "#/components/schemas/MinorAmount"
+                currency:
+                  $ref: "#/components/schemas/Currency"
+                dueAt:
+                  type: "string"
+                  description: "ISO date or timestamp."
+                reference:
+                  type: "string"
+                  nullable: true
+      responses:
+        "201":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/invoices/{id}":
+    patch:
+      summary: "Record invoice status and payment details"
+      description: "Record a bank transfer against the invoice after verifying it. Include a reason when reversing a recorded payment."
+      parameters:
+        - $ref: "#/components/parameters/RecordId"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                status:
+                  type: "string"
+                  enum: ["open","paid","overdue","void"]
+                paidAt:
+                  type: "string"
+                  nullable: true
+                  description: "ISO date or timestamp."
+                reference:
+                  type: "string"
+                  nullable: true
+                paymentMethod: { type: "string", enum: ["bank_transfer"] }
+                reason:
+                  type: "string"
+                  maxLength: 250
+      responses:
+        "200":
+          $ref: "#/components/responses/Record"
+        default:
+          $ref: "#/components/responses/Error"
+  "/platform/audit":
+    get:
+      summary: "List platform audit events"
+      responses:
+        "200":
+          $ref: "#/components/responses/RecordList"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearer:
+      type: "http"
+      scheme: "bearer"
+      description: "Access token returned by the matching platform or tenant login."
+  parameters:
+    IdempotencyKey:
+      name: "Idempotency-Key"
+      in: "header"
+      description: "Reuse this key with the original action and payload to replay its recorded response."
+      schema:
+        type: "string"
+        pattern: "^[A-Za-z0-9_-]{1,100}$"
+    RecordId:
+      name: "id"
+      in: "path"
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    StoreId:
+      name: "storeId"
+      in: "query"
+      schema:
+        $ref: "#/components/schemas/Id"
+      description: "Selected store in the current user's scope."
+    Resource:
+      name: "resource"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        enum: ["stores","users","customers","devices"]
+  responses:
+    BankTransferAccount:
+      description: "Subscription bank account or null prior to setup."
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            required: ["data"]
+            properties:
+              data:
+                $ref: "#/components/schemas/BankTransferAccount"
+    Record:
+      description: "Successful response."
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            required: ["data"]
+            properties:
+              data:
+                type: "object"
+                additionalProperties: true
+    Branding:
+      description: "Current shop branding and theme eligibility."
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            required: ["data"]
+            properties:
+              data:
+                type: "object"
+                required: ["logo", "theme", "canCustomizeTheme"]
+                properties:
+                  logo: { type: "string", nullable: true }
+                  theme:
+                    $ref: "#/components/schemas/ShopTheme"
+                  canCustomizeTheme: { type: "boolean" }
+    RecordList:
+      description: "Successful response."
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            required: ["data"]
+            properties:
+              data:
+                type: "array"
+                items:
+                  type: "object"
+                  additionalProperties: true
+    Error:
+      description: "The operation failed. Validation errors may include messages by field."
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    PlatformStaffUpdate:
+      type: "object"
+      properties:
+        name: { type: "string", maxLength: 120 }
+        email: { type: "string", format: "email", maxLength: 254 }
+        role: { type: "string", enum: ["platform_manager", "finance"] }
+        active: { type: "boolean" }
+        password: { type: "string", format: "password", minLength: 10, maxLength: 72, writeOnly: true }
+    BankTransferAccount:
+      type: "object"
+      nullable: true
+      required: ["bankName", "accountName", "accountNumber"]
+      properties:
+        bankName: { type: "string" }
+        accountName: { type: "string" }
+        accountNumber: { type: "string" }
+        branch: { type: "string", nullable: true }
+        instructions: { type: "string", nullable: true }
+    ShopTheme:
+      type: "object"
+      nullable: true
+      description: "Two six-digit HEX colors. A solid theme uses the primary color, a gradient uses both, and null restores the default mint theme."
+      required: ["mode", "primary", "secondary"]
+      properties:
+        mode: { type: "string", enum: ["solid", "gradient"] }
+        primary: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$", example: "#176347" }
+        secondary: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$", example: "#80D8B0" }
+    Id:
+      type: "integer"
+      format: "int64"
+      minimum: 1
+    MinorAmount:
+      type: "integer"
+      format: "int64"
+      minimum: 0
+      description: "Integer minor currency units. For example, 125000 is LKR 1,250.00."
+    Currency:
+      type: "string"
+      pattern: "^[A-Z]{3}$"
+      example: "LKR"
+    Timestamp:
+      type: "string"
+      format: "date-time"
+    Login:
+      type: "object"
+      required: ["email","password"]
+      properties:
+        email:
+          type: "string"
+          format: "email"
+        password:
+          type: "string"
+          format: "password"
+          maxLength: 200
+        deviceUuid:
+          type: "string"
+          maxLength: 100
+          nullable: true
+          description: "Tenant sign-in only. Binds the session to the registered terminal."
+    Error:
+      type: "object"
+      required: ["message"]
+      properties:
+        message:
+          type: "string"
+        errors:
+          type: "object"
+          additionalProperties:
+            type: "array"
+            items:
+              type: "string"
+    Payment:
+      type: "object"
+      required: ["method","amount"]
+      properties:
+        method:
+          type: "string"
+          enum: ["cash","card","bank"]
+        amount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000000000
+        reference:
+          type: "string"
+          maxLength: 120
+          nullable: true
+    CheckoutLine:
+      type: "object"
+      required: ["productId","qty"]
+      properties:
+        productId:
+          $ref: "#/components/schemas/Id"
+        qty:
+          $ref: "#/components/schemas/SaleQuantity"
+        discount:
+          $ref: "#/components/schemas/MinorAmount"
+        price:
+          type: "integer"
+          minimum: 0
+          maximum: 1000000000
+        taxBps:
+          type: "integer"
+          minimum: 0
+          maximum: 10000
+    LeaseRequest:
+      type: "object"
+      required: ["deviceUuid"]
+      properties:
+        deviceUuid:
+          type: "string"
+          maxLength: 100
+    Lease:
+      type: "object"
+      required: ["token","publicKey","expiresAt","serverTime"]
+      properties:
+        token:
+          type: "string"
+          maxLength: 4096
+          description: "Signed RS256 offline lease."
+        publicKey:
+          type: "string"
+          description: "PEM-encoded public verification key."
+        expiresAt:
+          $ref: "#/components/schemas/Timestamp"
+        serverTime:
+          $ref: "#/components/schemas/Timestamp"
+    Checkout:
+      type: "object"
+      required: ["uuid","storeId","items","payments"]
+      properties:
+        uuid:
+          type: "string"
+          maxLength: 100
+          pattern: "^[A-Za-z0-9_-]+$"
+        storeId:
+          $ref: "#/components/schemas/Id"
+        cashSessionId:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        customerId:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        soldAt:
+          $ref: "#/components/schemas/Timestamp"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/CheckoutLine"
+          minItems: 1
+          maxItems: 100
+        payments:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Payment"
+          minItems: 1
+          maxItems: 12
+    OfflineSale:
+      type: "object"
+      required: ["storeId","cashSessionId","soldAt","items","payments"]
+      properties:
+        uuid:
+          type: "string"
+          maxLength: 100
+          pattern: "^[A-Za-z0-9_-]+$"
+        storeId:
+          $ref: "#/components/schemas/Id"
+        cashSessionId:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        customerId:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        soldAt:
+          $ref: "#/components/schemas/Timestamp"
+        items:
+          type: "array"
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CheckoutLine"
+              - type: "object"
+                required: ["price","taxBps"]
+          minItems: 1
+          maxItems: 100
+        payments:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Payment"
+          minItems: 1
+          maxItems: 12
+    Refund:
+      type: "object"
+      required: ["reason","items"]
+      properties:
+        reason:
+          type: "string"
+          maxLength: 250
+        items:
+          type: "array"
+          items:
+            type: "object"
+            required: ["productId","qty"]
+            properties:
+              productId:
+                $ref: "#/components/schemas/Id"
+              qty:
+                $ref: "#/components/schemas/SaleQuantity"
+          minItems: 1
+          maxItems: 100
+    SaleLine:
+      type: "object"
+      properties:
+        productId:
+          $ref: "#/components/schemas/Id"
+        name:
+          type: "string"
+        qty:
+          $ref: "#/components/schemas/SaleQuantity"
+        price:
+          $ref: "#/components/schemas/MinorAmount"
+        type:
+          type: "string"
+          enum: ["product","service"]
+        discount:
+          $ref: "#/components/schemas/MinorAmount"
+        tax:
+          $ref: "#/components/schemas/MinorAmount"
+        total:
+          $ref: "#/components/schemas/MinorAmount"
+        refundedQty:
+          type: "number"
+          multipleOf: 0.001
+          minimum: 0
+    SaleQuantity:
+      type: "number"
+      multipleOf: 0.001
+      minimum: 0.001
+      maximum: 10000
+    Sale:
+      type: "object"
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        uuid:
+          type: "string"
+          maxLength: 100
+          pattern: "^[A-Za-z0-9_-]+$"
+        number:
+          type: "string"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        storeId:
+          $ref: "#/components/schemas/Id"
+        cashSessionId:
+          $ref: "#/components/schemas/Id"
+        customerId:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        customerName:
+          type: "string"
+          nullable: true
+        cashierName:
+          type: "string"
+          nullable: true
+        subtotal:
+          $ref: "#/components/schemas/MinorAmount"
+        discount:
+          $ref: "#/components/schemas/MinorAmount"
+        tax:
+          $ref: "#/components/schemas/MinorAmount"
+        total:
+          $ref: "#/components/schemas/MinorAmount"
+        change:
+          $ref: "#/components/schemas/MinorAmount"
+        refundedTotal:
+          $ref: "#/components/schemas/MinorAmount"
+        status:
+          type: "string"
+          enum: ["completed","partially_refunded","refunded"]
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SaleLine"
+        payments:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Payment"
+        refunds:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              id:
+                $ref: "#/components/schemas/Id"
+              total:
+                $ref: "#/components/schemas/MinorAmount"
+              cash:
+                $ref: "#/components/schemas/MinorAmount"
+              reason:
+                type: "string"
+                maxLength: 250
+              createdAt:
+                $ref: "#/components/schemas/Timestamp"
+    SyncBatch:
+      type: "object"
+      required: ["batchUuid","deviceUuid","lease","records"]
+      properties:
+        batchUuid:
+          type: "string"
+          maxLength: 100
+        deviceUuid:
+          type: "string"
+          maxLength: 100
+        lease:
+          type: "string"
+          maxLength: 4096
+        records:
+          type: "array"
+          items:
+            type: "object"
+            required: ["uuid","payload"]
+            properties:
+              uuid:
+                type: "string"
+                maxLength: 100
+              payload:
+                $ref: "#/components/schemas/OfflineSale"
+          minItems: 1
+          maxItems: 50
+    SyncResult:
+      type: "object"
+      required: ["uuid","status"]
+      properties:
+        uuid:
+          type: "string"
+        status:
+          type: "string"
+          enum: ["accepted","conflict","rejected"]
+        sale:
+          $ref: "#/components/schemas/Sale"
+        message:
+          type: "string"
+    SyncAcknowledgement:
+      type: "object"
+      required: ["batchUuid","serverTime","results"]
+      properties:
+        batchUuid:
+          type: "string"
+        serverTime:
+          $ref: "#/components/schemas/Timestamp"
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SyncResult"
+    SyncBatchSummary:
+      type: "object"
+      properties:
+        batchUuid:
+          type: "string"
+        deviceUuid:
+          type: "string"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SyncResult"

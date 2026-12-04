@@ -1,0 +1,10 @@
+node_modules/
+.bundle/
+android/.gradle/
+android/.kotlin/
+android/.cxx/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+*.jks

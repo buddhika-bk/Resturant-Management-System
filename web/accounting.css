@@ -1,0 +1,84 @@
+.accounting-tabs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  background: var(--admin-soft); border: 1px solid var(--admin-line); border-radius: 12px; padding: 8px;
+}
+.accounting-tab {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px;
+  border-radius: 7px; font-size: .81rem; font-weight: 680; color: var(--admin-muted);
+}
+.accounting-tab:hover { background: var(--admin-mint); color: var(--admin-ink); }
+.accounting-tab[aria-current='page'] { background: var(--admin-mint); color: var(--admin-action); }
+.accounting-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.accounting-summary .admin-metric strong { overflow-wrap: anywhere; }
+.accounting-metric-caption { display: flex; align-items: center; gap: 8px; }
+.accounting-metric-caption .mini-icon { display: grid; color: var(--admin-action); }
+.accounting-quick-actions { align-items: stretch; }
+.accounting-quick-links { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 18px; }
+.accounting-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 0 20px 16px; }
+.accounting-toolbar label { display: grid; gap: 4px; font-size: .8rem; color: var(--admin-muted); min-width: 0; }
+.accounting-toolbar input, .accounting-toolbar select { max-width: 100%; }
+.accounting-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 20px; font-size: .8rem; color: var(--admin-muted); }
+.accounting-line-editor { display: grid; gap: 10px; margin-top: 16px; }
+.accounting-line-editor > button { justify-self: start; }
+.accounting-line-editor h3 { font-size: .9rem; }
+.accounting-form-line {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  background: var(--admin-soft); padding: 10px; border-radius: 10px; border: 1px solid var(--admin-line);
+}
+.accounting-form-line > button { justify-self: start; }
+.accounting-retail-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.accounting-retail-heading > label { width: min(100%, 260px); }
+.accounting-retail-line { gap: 12px; }
+.accounting-retail-line-total { grid-column: 1 / -1; margin: 4px 0 0; font-size: .8rem; }
+.accounting-retail-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border: 1px solid var(--admin-line); border-radius: 10px; overflow: hidden; }
+.accounting-retail-totals > div { padding: 10px; }
+.accounting-retail-totals dt { color: var(--admin-muted); font-size: .75rem; }
+.accounting-retail-totals dd { margin: 3px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.accounting-retail-totals > div:last-child { background: var(--admin-mint); }
+.accounting-payment-fields { margin-top: 16px; }
+.accounting-document-actions, .accounting-reconcile { margin-top: 16px; }
+.accounting-pdf-error { flex-basis: 100%; }
+.accounting-print-document { padding: 0 0 14px; }
+.accounting-print-document .admin-table { min-width: 260px; }
+.accounting-retail-table .admin-table { min-width: 580px; }
+.accounting-retail-table .admin-table :is(td, th) { padding-inline: 8px; }
+.accounting-retail-table .admin-table td { overflow-wrap: anywhere; }
+.finance-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%,170px), 1fr)); }
+.finance-metrics .admin-metric strong { overflow-wrap: anywhere; }
+.finance-cash-activity { padding: 0 18px 12px; max-height: 382px; overflow: auto; }
+.finance-cash-row { display: grid; grid-template-columns: minmax(88px, .65fr) repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(8px, 2vw, 20px); padding: 10px 0; font-size: .8rem; }
+.finance-cash-row + .finance-cash-row { border-top: 1px solid var(--admin-line); }
+.finance-cash-labels { font-weight: 700; color: var(--admin-muted); }
+.finance-cash-amount { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.finance-cash-amount > span { display: block; height: 4px; border-radius: 999px; background: var(--admin-action); }
+.finance-cash-amount.expense > span { background: var(--admin-muted); }
+
+@media (min-width: 1500px) {
+  .accounting-summary { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (max-width: 580px) {
+  .accounting-tab { padding: 7px 8px; }
+  .accounting-toolbar, .accounting-quick-links { padding-inline: 14px; }
+  .accounting-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounting-summary .admin-metric { padding: 12px; }
+  .accounting-retail-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  body:has(dialog[open] .accounting-print-document) :is(.workspace, .workspace-main, .page-content, .accounting-workspace) {
+    display: block; margin: 0; padding: 0; min-height: 0;
+  }
+  body:has(dialog[open] .accounting-print-document) :is(.workspace > :not(.workspace-main), .workspace-main > :not(.page-content), .page-content > :not(.accounting-workspace)),
+  body:has(dialog[open] .accounting-print-document) .accounting-workspace > :not(dialog:has(.accounting-print-document)),
+  dialog:has(.accounting-print-document) :is(.admin-modal-header, .admin-modal-actions, .admin-modal-body > :not(.accounting-print-document)) { display: none !important; }
+  dialog[open]:has(.accounting-print-document) {
+    position: static; width: 100%; max-width: none; max-height: none; overflow: visible; border: 0;
+    background: white !important; color: #132626; --admin-ink: #132626; --admin-muted: #334d4d; --admin-soft: #f5f6f5; --admin-line: #e1e4e2;
+  }
+  dialog:has(.accounting-print-document)::backdrop { display: none; }
+  .accounting-retail-table .admin-table-wrap { overflow: visible; }
+  .accounting-retail-table .admin-table { min-width: 0; table-layout: fixed; }
+  .accounting-retail-table .admin-table tr { break-inside: avoid; }
+  .accounting-retail-table .admin-table th { white-space: normal; overflow-wrap: anywhere; }
+}

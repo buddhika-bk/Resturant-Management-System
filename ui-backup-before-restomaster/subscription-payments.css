@@ -1,0 +1,35 @@
+.subscription-transfer-details .admin-detail-grid { row-gap: 12px; }
+.subscription-transfer-instructions { color: var(--admin-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.subscription-invoices { list-style: none; margin: 0; padding: 0; }
+.subscription-invoice {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px 14px;
+  align-items: start; padding: 14px 20px; border-top: 1px solid var(--admin-line); overflow-wrap: anywhere;
+}
+.subscription-invoice h3 { font-size: .9rem; }
+.subscription-invoice-amount { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.subscription-invoice-amount > .admin-subtext { flex-basis: 100%; margin: 0; }
+.subscription-invoice-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; }
+.subscription-order-heading .admin-button { width: fit-content; margin-bottom: 6px; }
+.subscription-checkout-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); align-items: start; gap: 14px; }
+.subscription-checkout-grid .admin-card { min-width: 0; overflow-wrap: anywhere; }
+.subscription-checkout-grid .admin-card:only-child { grid-column: 1 / -1; }
+.subscription-order-total { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.subscription-order-total span:not(.admin-tag) { display: block; color: var(--admin-muted); font-size: .8rem; }
+.subscription-order-total strong { display: block; margin-top: 3px; font-size: clamp(1.25rem, 3vw, 1.8rem); line-height: 1.15; }
+.subscription-payment-method { width: fit-content; padding: 6px 10px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-mint); font-size: .9rem; }
+.subscription-transfer-pending p { margin-top: 6px; }
+.subscription-period { display: flex; flex-wrap: wrap; gap: 7px; border: 0; padding: 0; margin: 0; }
+.subscription-period legend { font-size: .85rem; font-weight: 650; margin-bottom: 8px; }
+.subscription-period label { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--admin-line); border-radius: 8px; padding: 7px 13px; cursor: pointer; }
+.subscription-period input { accent-color: var(--admin-action); }
+.subscription-period label:has(:checked) { background: var(--admin-mint); border-color: var(--admin-action); }
+.subscription-plan-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 12px; }
+.subscription-plan-option { min-width: 0; border: 1px solid var(--admin-line); border-radius: 12px; padding: 16px; }
+.subscription-plan-option h3 { margin: 0; font-size: 1.04rem; overflow-wrap: anywhere; }
+.subscription-plan-option > :last-child { margin-top: auto; }
+.subscription-saving, .subscription-plan-change { color: var(--admin-muted); font-size: .82rem; }
+@media (max-width: 580px) {
+  .subscription-invoice { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 14px; }
+  .subscription-invoice-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .subscription-checkout-grid { grid-template-columns: minmax(0, 1fr); }
+}

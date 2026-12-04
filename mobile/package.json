@@ -1,0 +1,27 @@
+{
+  "name": "mintpos-register",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "android": "react-native run-android",
+    "start": "react-native start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-native": "0.86.0",
+    "react-native-safe-area-context": "5.8.0"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.0",
+    "@babel/runtime": "7.29.7",
+    "@react-native-community/cli": "20.1.0",
+    "@react-native-community/cli-platform-android": "20.1.0",
+    "@react-native/babel-preset": "0.86.0",
+    "@react-native/metro-config": "0.86.0",
+    "@react-native/typescript-config": "0.86.0",
+    "@types/react": "19.2.16",
+    "typescript": "5.9.3"
+  },
+  "engines": { "node": ">=22.11.0" }
+}

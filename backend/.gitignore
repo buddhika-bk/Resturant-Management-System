@@ -1,0 +1,10 @@
+/.env
+/vendor/
+/database/*.sqlite*
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+/storage/app/*
+!/storage/app/.gitignore
+/storage/framework/
+/storage/logs/*
+!/storage/logs/.gitignore
